@@ -42,10 +42,12 @@ mod util;
 mod generate;
 #[cfg(test)]
 mod test_util;
+mod tree_sitter;
 
 pub use crate::api::Configuration;
 pub use crate::api::process_root;
 #[allow(deprecated)]
 pub use crate::api::process_root_unconditionally;
 pub use crate::api::process_src;
+pub use crate::tree_sitter::generate_tree_sitter;
 use ascii_canvas::style;

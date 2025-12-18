@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use pico_args::Arguments;
 
-use lalrpop::Configuration;
+use lalrpop::{Configuration, generate_tree_sitter};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -26,7 +26,8 @@ Options:
     -c, --color          Force colorful output, even if this is not a TTY.
     --no-whitespace      Removes redundant whitespace from the generated file. (Default: false)
     --comments           Enable comments in the generated code.
-    --report             Generate report files.\
+    --report             Generate report files.
+    --tree-sitter        Generate tree sitter grammar.json file.\
 ";
 
 #[derive(Debug)]
@@ -42,6 +43,7 @@ struct Args {
     flag_no_whitespace: bool,
     flag_report: bool,
     flag_version: bool,
+    flag_tree_sitter_name: Option<String>,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -78,6 +80,7 @@ fn parse_args(mut args: Arguments) -> Result<Args, pico_args::Error> {
         flag_comments: args.contains("--comments"),
         flag_no_whitespace: args.contains("--no-whitespace"),
         flag_report: args.contains("--report"),
+        flag_tree_sitter_name: args.opt_value_from_str("--ts-name")?,
         flag_version: args.contains(["-V", "--version"]),
         arg_inputs: args.finish(),
     })
@@ -132,6 +135,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("Error: no input files specified! Try --help for help.".into());
     }
 
+    let tree_sitter = args
+        .flag_tree_sitter_name
+        .map(|name| (name, args.flag_out_dir.clone()));
+
     if let Some(out_dir) = args.flag_out_dir {
         config.set_out_dir(out_dir);
     }
@@ -140,8 +147,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         config.set_features(flag_features.split(',').map(String::from));
     }
 
-    for arg in args.arg_inputs {
-        let arg = Path::new(&arg);
+    for arg in &args.arg_inputs {
+        let arg = Path::new(arg);
         match config.process_file(arg) {
             Ok(()) => {}
             Err(err) => {
@@ -154,6 +161,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 process::exit(1);
             }
         }
+    }
+
+    if let Some((name, out_dir)) = tree_sitter {
+        let [arg] = &args.arg_inputs[..] else {
+            return Err("Error: only one input file may be given with --tree-sitter".into());
+        };
+        let path = Path::new(arg);
+
+        let out_dir = out_dir
+            .as_deref()
+            .unwrap_or_else(|| path.parent().unwrap_or_else(|| Path::new(".")));
+
+        let out_path = out_dir.join("grammar.json");
+        let out_json = generate_tree_sitter(path, Some(&name))?;
+
+        std::fs::write(out_path, out_json)?;
     }
 
     Ok(())

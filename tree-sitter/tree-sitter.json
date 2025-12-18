@@ -1,0 +1,41 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "lalrpop",
+      "camelcase": "Lalrpop",
+      "title": "LALRPOP",
+      "scope": "source.lalrpop",
+      "file-types": [
+        "lalrpop"
+      ],
+      "injection-regex": "^lalrpop$",
+      "class-name": "TreeSitterLalrpop"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "Apache-2.0 OR MIT",
+    "description": "Lalrpop grammar for tree-sitter",
+    "authors": [
+      {
+        "name": "Gregoire Geis",
+        "email": "opensource@gregoirege.is",
+        "url": "https://github.com/71"
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/lalrpop/lalrpop"
+    }
+  },
+  "bindings": {
+    "c": false,
+    "go": false,
+    "java": false,
+    "node": false,
+    "python": false,
+    "rust": false,
+    "swift": false,
+    "zig": false
+  }
+}

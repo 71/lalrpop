@@ -16,7 +16,11 @@ use string_cache::DefaultAtom as Atom;
 #[cfg(test)]
 mod test;
 
-pub fn expand_macros(input: Grammar, recursion_limit: u16) -> NormResult<Grammar> {
+pub fn expand_macros(
+    input: Grammar,
+    recursion_limit: u16,
+    macros_only: bool,
+) -> NormResult<Grammar> {
     let input = resolve::resolve(input)?;
 
     let items = input.items;
@@ -33,6 +37,7 @@ pub fn expand_macros(input: Grammar, recursion_limit: u16) -> NormResult<Grammar
         .collect();
 
     let mut expander = MacroExpander::new(macro_defs);
+    expander.macros_only = macros_only;
     expander.expand(&mut items, recursion_limit)?;
 
     Ok(Grammar { items, ..input })
@@ -42,6 +47,7 @@ struct MacroExpander {
     macro_defs: HashMap<NonterminalString, NonterminalData>,
     expansion_set: HashSet<NonterminalString>,
     expansion_stack: Vec<Symbol>,
+    macros_only: bool,
 }
 
 impl MacroExpander {
@@ -50,6 +56,7 @@ impl MacroExpander {
             macro_defs,
             expansion_stack: Vec::new(),
             expansion_set: HashSet::new(),
+            macros_only: false,
         }
     }
 
@@ -144,9 +151,17 @@ impl MacroExpander {
             }
             SymbolKind::Expr(ref mut expr) => {
                 self.replace_symbols(&mut expr.symbols);
+
+                if self.macros_only {
+                    return;
+                }
             }
             SymbolKind::Repeat(ref mut repeat) => {
                 self.replace_symbol(&mut repeat.symbol);
+
+                if self.macros_only {
+                    return;
+                }
             }
             SymbolKind::Terminal(_) | SymbolKind::Nonterminal(_) | SymbolKind::Error => {
                 return;

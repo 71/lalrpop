@@ -43,7 +43,12 @@ fn normalize_helper(
     Ok(grammar)
 }
 
-fn lower_helper(session: &Session, grammar: pt::Grammar, validate: bool) -> NormResult<r::Grammar> {
+pub fn lower_pt(
+    session: &Session,
+    grammar: pt::Grammar,
+    validate: bool,
+    expand_macros_only: bool,
+) -> NormResult<pt::Grammar> {
     profile!(
         session,
         "Grammar validation",
@@ -65,9 +70,17 @@ fn lower_helper(session: &Session, grammar: pt::Grammar, validate: bool) -> Norm
     let grammar = profile!(
         session,
         "Macro expansion",
-        macro_expand::expand_macros(grammar, session.macro_recursion_limit)?
+        macro_expand::expand_macros(grammar, session.macro_recursion_limit, expand_macros_only)?
     );
     let grammar = profile!(session, "Token check", token_check::validate(grammar)?);
+
+    Ok(grammar)
+}
+
+fn lower_helper(session: &Session, grammar: pt::Grammar, validate: bool) -> NormResult<r::Grammar> {
+    let grammar = lower_pt(
+        session, grammar, validate, /*expand_macros_only= */ false,
+    )?;
     let types = profile!(session, "Infer types", tyinfer::infer_types(&grammar)?);
     let grammar = profile!(session, "Lowering", lower::lower(session, grammar, types)?);
     Ok(grammar)

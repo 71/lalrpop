@@ -1,0 +1,9 @@
+src/*.json
+src/parser.c
+src/tree_sitter/
+
+*.dylib
+*.so
+*.a
+*.dll
+*.wasm

@@ -380,7 +380,7 @@ pub fn report_parse_error<E>(
     }
 }
 
-fn report_error(file_text: &FileText, span: pt::Span, message: &str) -> io::Error {
+pub fn report_error(file_text: &FileText, span: pt::Span, message: &str) -> io::Error {
     println!("{} error: {}", file_text.span_str(span), message);
 
     let out = io::stderr();
