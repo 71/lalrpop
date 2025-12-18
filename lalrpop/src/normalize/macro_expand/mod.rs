@@ -42,11 +42,15 @@ struct MacroExpander {
     macro_defs: HashMap<NonterminalString, NonterminalData>,
     expansion_set: HashSet<NonterminalString>,
     expansion_stack: Vec<Symbol>,
+    has_star_macro: bool,
+    has_plus_macro: bool,
 }
 
 impl MacroExpander {
     fn new(macro_defs: HashMap<NonterminalString, NonterminalData>) -> MacroExpander {
         MacroExpander {
+            has_star_macro: macro_defs.contains_key(&Grammar::star_macro_name()),
+            has_plus_macro: macro_defs.contains_key(&Grammar::plus_macro_name()),
             macro_defs,
             expansion_stack: Vec::new(),
             expansion_set: HashSet::new(),
@@ -377,6 +381,18 @@ impl MacroExpander {
                 name: msym.name.clone(),
                 args: self.macro_expand_symbols(args, &msym.args),
             }),
+            SymbolKind::Repeat(ref r) if r.op == RepeatOp::Star && self.has_star_macro => {
+                SymbolKind::Macro(MacroSymbol {
+                    name: Grammar::star_macro_name(),
+                    args: vec![self.macro_expand_symbol(args, &r.symbol)],
+                })
+            }
+            SymbolKind::Repeat(ref r) if r.op == RepeatOp::Plus && self.has_plus_macro => {
+                SymbolKind::Macro(MacroSymbol {
+                    name: Grammar::plus_macro_name(),
+                    args: vec![self.macro_expand_symbol(args, &r.symbol)],
+                })
+            }
             SymbolKind::Repeat(ref r) => SymbolKind::Repeat(Box::new(RepeatSymbol {
                 op: r.op,
                 symbol: self.macro_expand_symbol(args, &r.symbol),
@@ -469,6 +485,16 @@ impl MacroExpander {
 
         match repeat.op {
             RepeatOp::Star => {
+                if self.has_star_macro {
+                    return self.expand_macro_symbol(
+                        span,
+                        MacroSymbol {
+                            name: Grammar::star_macro_name(),
+                            args: vec![repeat.symbol],
+                        },
+                    );
+                }
+
                 let path = Path::vec();
                 let ty_ref = TypeRef::Nominal {
                     path,
@@ -520,6 +546,16 @@ impl MacroExpander {
             }
 
             RepeatOp::Plus => {
+                if self.has_plus_macro {
+                    return self.expand_macro_symbol(
+                        span,
+                        MacroSymbol {
+                            name: Grammar::plus_macro_name(),
+                            args: vec![repeat.symbol],
+                        },
+                    );
+                }
+
                 let path = Path::vec();
                 let ty_ref = TypeRef::Nominal {
                     path,

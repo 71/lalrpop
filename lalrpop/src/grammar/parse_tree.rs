@@ -25,6 +25,16 @@ pub struct Grammar {
     pub module_attributes: Vec<String>,
 }
 
+impl Grammar {
+    pub fn star_macro_name() -> NonterminalString {
+        NonterminalString("*".into())
+    }
+
+    pub fn plus_macro_name() -> NonterminalString {
+        NonterminalString("+".into())
+    }
+}
+
 #[derive(Copy, Clone, Debug, Default, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Span(pub usize, pub usize);
 

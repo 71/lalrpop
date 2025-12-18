@@ -137,6 +137,8 @@ AttributeArg: AttributeArg = {
 
 NonterminalName: (NonterminalString, Vec<NonterminalString>) = {
     <MacroId> "<" <Comma<NotMacroId>> ">",
+    "<" <NotMacroId> ">" "*" => (Grammar::star_macro_name(), vec![<>]),
+    "<" <NotMacroId> ">" "+" => (Grammar::plus_macro_name(), vec![<>]),
     <n:NotMacroId> => (n, vec![]),
     <"Escape"> => (NonterminalString(Atom::from(<>)), vec![]),
 };

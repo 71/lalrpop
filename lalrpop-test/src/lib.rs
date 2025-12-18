@@ -446,11 +446,10 @@ fn expr_arena_test2() {
     let arena = Arena::new();
     let expected = arena.alloc(Node::Reduce(
         Op::Mul,
-        vec![
-            arena.alloc(Node::Value(22)),
-            arena.alloc(Node::Value(3)),
-            arena.alloc(Node::Value(6)),
-        ],
+        List::Cons(
+            &List::Cons(&List::Cons(&List::Nil, Node::Value(22)), Node::Value(3)),
+            Node::Value(6),
+        ),
     ));
     util::test_loc(
         |v| expr_arena::ExprParser::new().parse(&arena, v),
